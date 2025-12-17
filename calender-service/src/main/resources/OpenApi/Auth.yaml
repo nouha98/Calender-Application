@@ -1,0 +1,253 @@
+openapi: 3.0.0
+info:
+  title: Authentication Service API
+  version: 1.0.0
+  description: API for user authentication and management
+
+servers:
+  - url: http://localhost:8080
+    description: Development server
+
+paths:
+  /auth/register:
+    post:
+      summary: Register a new user
+      description: Create a new user account
+      operationId: registerUser
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserRegistrationRequest'
+      responses:
+        '201':
+          description: User registered successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '400':
+          description: Invalid input data or user already exists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+
+  /auth/login:
+    post:
+      summary: User login
+      description: Authenticate user and return session token
+      operationId: loginUser
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+        '401':
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+
+  /auth/logout:
+    post:
+      summary: User logout
+      description: Log out the current user session
+      operationId: logoutUser
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Logout successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+
+  /auth/change-password:
+    put:
+      summary: Change user password
+      description: Change the current user's password
+      operationId: changePassword
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangePasswordRequest'
+      responses:
+        '200':
+          description: Password changed successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '400':
+          description: Invalid old password or new password doesn't meet requirements
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    UserRegistrationRequest:
+      type: object
+      properties:
+        username:
+          type: string
+          description: Unique username
+          example: "john_doe"
+        password:
+          type: string
+          description: User password (minimum 8 characters)
+          example: "SecurePassword123!"
+        email:
+          type: string
+          format: email
+          description: User email address
+          example: "john.doe@example.com"
+        timezone:
+          type: string
+          description: User's preferred timezone (IANA identifier)
+          example: "America/New_York"
+      required:
+        - username
+        - password
+        - email
+        - timezone
+
+    LoginRequest:
+      type: object
+      properties:
+        username:
+          type: string
+          description: Username or email
+          example: "john_doe"
+        password:
+          type: string
+          description: User password
+          example: "SecurePassword123!"
+      required:
+        - username
+        - password
+
+    ChangePasswordRequest:
+      type: object
+      properties:
+        oldPassword:
+          type: string
+          description: Current password
+          example: "OldPassword123!"
+        newPassword:
+          type: string
+          description: New password (minimum 8 characters)
+          example: "NewSecurePassword123!"
+      required:
+        - oldPassword
+        - newPassword
+
+    UserResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: User ID
+        username:
+          type: string
+          description: Username
+          example: "john_doe"
+        email:
+          type: string
+          description: Email address
+          example: "john.doe@example.com"
+        timezone:
+          type: string
+          description: User's timezone
+          example: "America/New_York"
+        createdAt:
+          type: string
+          format: date-time
+          description: Account creation timestamp
+          example: "2024-01-15T09:00:00Z"
+      required:
+        - id
+        - username
+        - email
+        - createdAt
+        - timezone
+
+    LoginResponse:
+      type: object
+      properties:
+        token:
+          type: string
+          description: JWT authentication token
+          example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+        user:
+          $ref: '#/components/schemas/UserResponse'
+        expiresAt:
+          type: string
+          format: date-time
+          description: Token expiration time
+          example: "2024-01-15T17:00:00Z"
+      required:
+        - token
+        - user
+
+    MessageResponse:
+      type: object
+      properties:
+        message:
+          type: string
+          description: Response message
+          example: "Operation completed successfully"
+      required:
+        - message
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+          description: Error message
+          example: "Invalid credentials"
+        details:
+          type: string
+          description: Additional error details
+          example: "Username or password is incorrect"
+      required:
+        - error
+
+  

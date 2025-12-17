@@ -1,0 +1,31 @@
+{
+  "name": "calender-tool",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest --coverage",
+    "lint": "eslint ."
+  },
+  "dependencies": {
+    "@fullcalendar/core": "^6.1.18",
+    "@fullcalendar/daygrid": "^6.1.11",
+    "@fullcalendar/interaction": "^6.1.11",
+    "@fullcalendar/timegrid": "^6.1.11",
+    "luxon": "^3.7.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.30.1",
+    "@testing-library/dom": "^10.4.0",
+    "@vitest/coverage-v8": "^1.6.0",
+    "eslint": "^9.4.0",
+    "globals": "^16.3.0",
+    "jsdom": "^24.1.1",
+    "vite": "^5.4.0-alpha.1",
+    "vitest": "^1.6.0",
+    "vitest-localstorage-mock": "^0.1.2"
+  }
+}

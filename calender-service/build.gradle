@@ -1,0 +1,135 @@
+plugins {
+    id 'java'
+    id 'org.springframework.boot' version '3.3.5'
+    id 'io.spring.dependency-management' version '1.1.4'
+    id 'org.openapi.generator' version '7.2.0'
+    id 'info.solidsoft.pitest' version '1.15.0'
+    id 'jacoco'
+}
+
+group = 'com.example'
+version = '0.0.1-SNAPSHOT'
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+configurations {
+    compileOnly {
+        extendsFrom annotationProcessor
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+    implementation 'org.springframework.boot:spring-boot-starter-security'
+    implementation 'org.springframework.boot:spring-boot-starter-validation'
+    implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.5.0'
+    implementation 'io.jsonwebtoken:jjwt-api:0.12.6'
+    implementation 'org.openapitools:jackson-databind-nullable:0.2.6'
+    implementation 'org.mapstruct:mapstruct:1.5.5.Final'
+    runtimeOnly 'io.jsonwebtoken:jjwt-impl:0.12.6'
+    runtimeOnly 'io.jsonwebtoken:jjwt-jackson:0.12.6'
+    compileOnly 'org.projectlombok:lombok'
+	runtimeOnly 'com.h2database:h2'
+	annotationProcessor 'org.projectlombok:lombok'
+    annotationProcessor 'org.mapstruct:mapstruct-processor:1.5.5.Final'
+	testImplementation 'org.springframework.boot:spring-boot-starter-test'
+
+	testImplementation 'org.springframework.security:spring-security-test'
+    testImplementation 'nl.jqno.equalsverifier:equalsverifier:3.15.1'
+}
+
+openApiGenerate {
+    generatorName = "spring"
+    inputSpec = "$rootDir/src/main/resources/OpenApi/Event.yaml"
+    outputDir = "$buildDir/generated"   
+    apiPackage = "com.example.calender.api"
+    modelPackage = "com.example.calender.model"
+    configOptions = [
+            dateLibrary: "java8",
+            useSpringBoot3: "true",
+            interfaceOnly: "true",
+            skipDefaultInterface: "true"
+    ]
+    typeMappings = [
+            "DateTime": "java.time.ZonedDateTime"
+    ]
+    importMappings = [
+            "java.time.ZonedDateTime": "java.time.ZonedDateTime"
+    ]
+}
+
+task openApiGenerateAuth(type: org.openapitools.generator.gradle.plugin.tasks.GenerateTask) {
+    generatorName = "spring"
+    inputSpec = "$rootDir/src/main/resources/OpenApi/Auth.yaml"
+    outputDir = "$buildDir/generated"   
+    apiPackage = "com.example.calender.auth.api"
+    modelPackage = "com.example.calender.auth.model"
+    configOptions = [
+            dateLibrary: "java8",
+            useSpringBoot3: "true",
+            interfaceOnly: "true",
+            skipDefaultInterface: "true"
+    ]
+}
+
+sourceSets {
+    main {
+        java {
+            srcDirs 'src/main/java', "${buildDir}/generated/src/main/java", "${buildDir}/generated/sources/annotationProcessor/java/main"
+        }
+    }
+}
+
+compileJava.dependsOn tasks.openApiGenerate, tasks.openApiGenerateAuth
+
+test {
+    useJUnitPlatform()
+    finalizedBy jacocoTestReport // report is always generated after tests run
+}
+
+pitest {
+    junit5PluginVersion='1.2.1'
+    reportDir= file('./build/pit-reports')
+    targetClasses = ['com.example.calender.service.*']
+    excludedClasses = ['com.example.calender.service.model.', 'com.example.calender.service.entity.']
+    targetTests= ['com.example.calender.service.test.*Test']
+}
+
+jacoco {
+    toolVersion = "0.8.8"
+}
+
+jacocoTestReport {
+    dependsOn test // tests are required to run before generating the report
+    reports {
+        xml.required = true
+        html.required = true
+        html.destination = layout.buildDirectory.dir('jacocoHtml').get().asFile
+    }
+
+    def mainSourceSet = sourceSets.main
+    sourceDirectories.setFrom(files(mainSourceSet.allSource.srcDirs))
+    classDirectories.setFrom(files(mainSourceSet.output))
+
+    afterEvaluate {
+        classDirectories.setFrom(files(classDirectories.files.collect {
+            fileTree(dir: it, exclude: [
+                    "**/entity/**",
+                    "**/Dto/**",
+                    "**/Mapper/**",
+                    "**/config/**",
+                    "**/auth/**",
+                    "**/*Application.*"
+            ])
+        }))
+    }
+}
+check.dependsOn jacocoTestCoverageVerification

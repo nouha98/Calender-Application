@@ -1,0 +1,324 @@
+###############################################################################
+# Authentication Service Testing
+# Test the complete authentication flow end-to-end
+###############################################################################
+
+### Variables (you can modify these)
+@baseUrl = http://localhost:8080
+@testUsername = testuser123
+@testEmail = testuser@example.com
+@testPassword = TestPassword123!
+@testTimezone = America/New_York
+
+###############################################################################
+# 1. USER REGISTRATION TESTS
+###############################################################################
+
+### Test 1.1: Successful User Registration
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "username": "{{testUsername}}",
+  "password": "{{testPassword}}",
+  "email": "{{testEmail}}",
+  "timezone": "{{testTimezone}}"
+}
+
+### Test 1.2: Registration with Duplicate Username (should fail)
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "username": "{{testUsername}}",
+  "password": "AnotherPassword123!",
+  "email": "another@example.com",
+  "timezone": "America/New_York"
+}
+
+### Test 1.3: Registration with Duplicate Email (should fail)
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "username": "anotheruser",
+  "password": "AnotherPassword123!",
+  "email": "{{testEmail}}",
+  "timezone": "America/New_York"
+}
+
+### Test 1.4: Registration with Invalid/Missing Fields (should fail)
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "username": "",
+  "password": "short",
+  "email": "invalid-email",
+  "timezone": ""
+}
+
+###############################################################################
+# 2. USER LOGIN TESTS
+###############################################################################
+
+### Test 2.1: Successful Login with Username
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "username": "{{testUsername}}",
+  "password": "{{testPassword}}"
+}
+
+> {%
+  client.test("Login successful", function() {
+    client.assert(response.status === 200, "Response status is 200");
+    client.assert(response.body.token, "Token is present");
+    client.assert(response.body.user, "User object is present");
+    client.assert(response.body.expiresAt, "Expiration time is present");
+    
+    // Store token for subsequent tests
+    client.global.set("authToken", response.body.token);
+    client.global.set("userId", response.body.user.id);
+  });
+%}
+
+### Test 2.2: Login with Email (should work)
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "username": "{{testEmail}}",
+  "password": "{{testPassword}}"
+}
+
+### Test 2.3: Login with Wrong Password (should fail)
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "username": "{{testUsername}}",
+  "password": "WrongPassword123!"
+}
+
+### Test 2.4: Login with Non-existent User (should fail)
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "username": "nonexistentuser",
+  "password": "{{testPassword}}"
+}
+
+###############################################################################
+# 3. PROTECTED ENDPOINTS TESTS
+###############################################################################
+
+### Test 3.1: Access Protected Endpoint with Valid Token
+POST {{baseUrl}}/auth/logout
+Authorization: Bearer {{authToken}}
+
+> {%
+  client.test("Logout with valid token", function() {
+    client.assert(response.status === 200, "Response status is 200");
+    client.assert(response.body.message, "Message is present");
+  });
+%}
+
+### Test 3.2: Access Protected Endpoint without Token (should fail)
+POST {{baseUrl}}/auth/logout
+
+### Test 3.3: Access Protected Endpoint with Invalid Token (should fail)
+POST {{baseUrl}}/auth/logout
+Authorization: Bearer invalid_token_here
+
+###############################################################################
+# 4. PASSWORD CHANGE TESTS (requires fresh login)
+###############################################################################
+
+### Test 4.1: Login Again for Password Change Tests
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "username": "{{testUsername}}",
+  "password": "{{testPassword}}"
+}
+
+> {%
+  client.test("Re-login for password change", function() {
+    client.assert(response.status === 200, "Response status is 200");
+    client.global.set("authToken", response.body.token);
+  });
+%}
+
+### Test 4.2: Change Password with Valid Old Password
+PUT {{baseUrl}}/auth/change-password
+Content-Type: application/json
+Authorization: Bearer {{authToken}}
+
+{
+  "oldPassword": "{{testPassword}}",
+  "newPassword": "NewTestPassword123!"
+}
+
+> {%
+  client.test("Password change successful", function() {
+    client.assert(response.status === 200, "Response status is 200");
+    client.assert(response.body.message, "Message is present");
+  });
+%}
+
+### Test 4.3: Login with New Password (should work)
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "username": "{{testUsername}}",
+  "password": "NewTestPassword123!"
+}
+
+> {%
+  client.test("Login with new password", function() {
+    client.assert(response.status === 200, "Response status is 200");
+    client.global.set("authToken", response.body.token);
+  });
+%}
+
+### Test 4.4: Change Password with Wrong Old Password (should fail)
+PUT {{baseUrl}}/auth/change-password
+Content-Type: application/json
+Authorization: Bearer {{authToken}}
+
+{
+  "oldPassword": "{{testPassword}}",
+  "newPassword": "AnotherNewPassword123!"
+}
+
+### Test 4.5: Change Password without Authentication (should fail)
+PUT {{baseUrl}}/auth/change-password
+Content-Type: application/json
+
+{
+  "oldPassword": "NewTestPassword123!",
+  "newPassword": "AnotherNewPassword123!"
+}
+
+###############################################################################
+# 5. JWT TOKEN VALIDATION TESTS
+###############################################################################
+
+### Test 5.1: Test Token Expiration (Manual - wait for token to expire)
+# Note: Current token expiration is set to 3600000ms (1 hour)
+# You can modify jwt.expiration in application.properties for testing
+
+### Test 5.2: Test Invalid Token Format
+POST {{baseUrl}}/auth/logout
+Authorization: Bearer not.a.valid.jwt.token
+
+### Test 5.3: Test Malformed Authorization Header
+POST {{baseUrl}}/auth/logout
+Authorization: InvalidFormat {{authToken}}
+
+###############################################################################
+# 6. EDGE CASES AND SECURITY TESTS
+###############################################################################
+
+### Test 6.1: SQL Injection Attempt in Username
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "username": "'; DROP TABLE users; --",
+  "password": "{{testPassword}}"
+}
+
+### Test 6.2: XSS Attempt in Registration
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "username": "<script>alert('xss')</script>",
+  "password": "TestPassword123!",
+  "email": "xss@example.com",
+  "timezone": "America/New_York"
+}
+
+### Test 6.3: Very Long Username (should be handled gracefully)
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "username": "verylongusernamethatexceedsnormallimitsandmightcauseissuesverylongusernamethatexceedsnormallimitsandmightcauseissuesverylongusernamethatexceedsnormallimitsandmightcauseissues",
+  "password": "TestPassword123!",
+  "email": "longusername@example.com",
+  "timezone": "America/New_York"
+}
+
+###############################################################################
+# 7. CLEANUP (Optional - for testing purposes)
+###############################################################################
+
+### Test 7.1: Final Login to Get Fresh Token
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "username": "{{testUsername}}",
+  "password": "NewTestPassword123!"
+}
+
+> {%
+  client.test("Final login successful", function() {
+    client.assert(response.status === 200, "Response status is 200");
+    client.global.set("authToken", response.body.token);
+  });
+%}
+
+### Test 7.2: Final Logout
+POST {{baseUrl}}/auth/logout
+Authorization: Bearer {{authToken}}
+
+###############################################################################
+# 8. DATABASE VERIFICATION (H2 Console)
+###############################################################################
+
+### Access H2 Console (in browser)
+# URL: http://localhost:8080/h2-console
+# JDBC URL: jdbc:h2:mem:testdb
+# Username: sa
+# Password: password
+#
+# Query to check users: SELECT * FROM users;
+
+###############################################################################
+# TEST EXECUTION INSTRUCTIONS
+###############################################################################
+
+# 1. Start your Spring Boot application
+# 2. Make sure H2 database is running (in-memory)
+# 3. Run tests in order (some tests depend on previous ones)
+# 4. Check responses and status codes
+# 5. Use H2 console to verify database state
+# 6. Monitor application logs for any errors
+
+###############################################################################
+# EXPECTED RESULTS SUMMARY
+###############################################################################
+
+# ✅ Test 1.1: Should return 201 with user details
+# ❌ Test 1.2: Should return 400 (username exists)
+# ❌ Test 1.3: Should return 400 (email exists)
+# ❌ Test 1.4: Should return 400 (validation errors)
+# ✅ Test 2.1: Should return 200 with token and user
+# ✅ Test 2.2: Should return 200 (login with email)
+# ❌ Test 2.3: Should return 401 (wrong password)
+# ❌ Test 2.4: Should return 401 (user not found)
+# ✅ Test 3.1: Should return 200 (valid token)
+# ❌ Test 3.2: Should return 401 (no token)
+# ❌ Test 3.3: Should return 401 (invalid token)
+# ✅ Test 4.2: Should return 200 (password changed)
+# ✅ Test 4.3: Should return 200 (new password works)
+# ❌ Test 4.4: Should return 400 (wrong old password)
+# ❌ Test 4.5: Should return 401 (no authentication)

@@ -1,0 +1,189 @@
+openapi: 3.0.0
+info:
+  title: Calendar Event Service API
+  version: 1.0.0
+  description: API for managing calendar events
+
+servers:
+  - url: http://localhost:8080
+    description: Development server
+
+paths:
+  /events:
+    get:
+      summary: Get all events
+      description: Retrieve a list of all calendar events
+      operationId: getAllEvents
+      responses:
+        '200':
+          description: List of events retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Event'
+        '500':
+          description: Internal server error
+
+    post:
+      summary: Create a new event
+      description: Create a new calendar event
+      operationId: createEvent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventRequest'
+      responses:
+        '201':
+          description: Event created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Event'
+        '400':
+          description: Invalid input data
+        '500':
+          description: Internal server error
+
+  /events/{id}:
+    get:
+      summary: Get event by ID
+      description: Retrieve a specific calendar event by its ID
+      operationId: getEventById
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Event ID
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Event retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Event'
+        '404':
+          description: Event not found
+        '500':
+          description: Internal server error
+
+    put:
+      summary: Update an event
+      description: Update an existing calendar event
+      operationId: updateEvent
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Event ID
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventRequest'
+      responses:
+        '200':
+          description: Event updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Event'
+        '400':
+          description: Invalid input data
+        '404':
+          description: Event not found
+        '500':
+          description: Internal server error
+
+    delete:
+      summary: Delete an event
+      description: Delete a calendar event by its ID
+      operationId: deleteEvent
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Event ID
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '204':
+          description: Event deleted successfully
+        '404':
+          description: Event not found
+        '500':
+          description: Internal server error
+
+components:
+  schemas:
+    EventBase:
+      type: object
+      properties:
+        title:
+          type: string
+          description: Event title
+          example: "Team Meeting"
+        description:
+          type: string
+          description: Event description
+          example: "Weekly team standup meeting"
+        location:
+          type: string
+          description: Event location
+          example: "Conference Room 4"
+        startTime:
+          type: string
+          format: date-time
+          description: Event start time with timezone information
+          example: "2024-01-15T09:00:00+01:00"
+          x-java-type: java.time.ZonedDateTime
+        endTime:
+          type: string
+          format: date-time
+          description: Event end time with timezone information
+          example: "2024-01-15T10:00:00+01:00"
+          x-java-type: java.time.ZonedDateTime
+        eventTag:
+          $ref: '#/components/schemas/EventTag'
+          description: Tag categorizing the event
+        recurrence:
+          $ref: '#/components/schemas/RecurrenceRule'
+        recurrenceEnd:
+          type: string
+          format: date-time
+          x-java-type: java.time.ZonedDateTime
+
+    Event:
+      allOf:
+        - $ref: '#/components/schemas/EventBase'
+        - type: object
+          properties:
+            id:
+              type: integer
+              format: int64
+              description: Unique identifier for the event
+
+    EventTag:
+      type: string
+      enum:
+        - WORK
+        - UNIVERSITY
+        - PERSONAL
+      description: Type of event (work, university, or personal)
+
+    EventRequest:
+      $ref: '#/components/schemas/EventBase'
+    RecurrenceRule:
+      type: string
+      enum: [NONE, DAILY, WEEKLY, MONTHLY] 

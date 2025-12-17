@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>📅 Smart Calendar</title>
+    <script type="module" src="../src/guard.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/@fullcalendar/core@6.1.4/index.global.min.js"></script>
+    <script src="https://unpkg.com/@fullcalendar/daygrid@6.1.4/index.global.min.js"></script>
+    <script src="https://unpkg.com/@fullcalendar/timegrid@6.1.4/index.global.min.js"></script>
+    <script src="https://unpkg.com/@fullcalendar/interaction@6.1.4/index.global.min.js"></script>
+    <script src="https://unpkg.com/luxon@3.3.0/build/global/luxon.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+            min-height: 100vh;
+            color: #334155;
+            line-height: 1.6;
+        }
+
+        .navbar {
+            background: white;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            padding: 1rem 0;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .nav-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .nav-brand {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #667eea;
+            text-decoration: none;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+        }
+
+        .nav-link {
+            color: #64748b;
+            text-decoration: none;
+            font-weight: 500;
+            padding: 8px 16px;
+            border-radius: 8px;
+            transition: all 0.2s ease;
+        }
+
+        .nav-link:hover {
+            background: #f1f5f9;
+            color: #334155;
+        }
+
+        .nav-link.active {
+            background: #667eea;
+            color: white;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+            display: grid;
+            grid-template-columns: 320px 1fr;
+            gap: 30px;
+            min-height: calc(100vh - 80px);
+        }
+
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .sidebar-card {
+            background: white;
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+            border: 1px solid #e2e8f0;
+        }
+
+        .sidebar-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: #334155;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .quick-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .action-btn {
+            padding: 12px 16px;
+            border: none;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: left;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .primary-action {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .primary-action:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 16px rgba(102, 126, 234, 0.3);
+        }
+
+        .secondary-action {
+            background: #f8fafc;
+            color: #334155;
+            border: 1px solid #e2e8f0;
+        }
+
+        .secondary-action:hover {
+            background: #f1f5f9;
+            transform: translateY(-1px);
+        }
+
+        .calendar-container {
+            background: white;
+            border-radius: 16px;
+            padding: 30px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+            border: 1px solid #e2e8f0;
+            min-height: 600px;
+        }
+
+        .calendar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .calendar-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #334155;
+        }
+
+        .view-controls {
+            display: flex;
+            gap: 8px;
+            background: #f8fafc;
+            padding: 4px;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .view-btn {
+            padding: 8px 16px;
+            border: none;
+            background: transparent;
+            color: #64748b;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-weight: 500;
+            font-size: 0.9rem;
+        }
+
+        .view-btn.active {
+            background: white;
+            color: #667eea;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        .view-btn:hover:not(.active) {
+            background: #f1f5f9;
+            color: #334155;
+        }
+
+        /* Calendar specific styles */
+        .fc {
+            font-family: 'Inter', sans-serif;
+        }
+
+        .fc-header-toolbar {
+            margin-bottom: 20px !important;
+        }
+
+        .fc-button-primary {
+            background: linear-gradient(135deg, #667eea, #764ba2) !important;
+            border: none !important;
+            border-radius: 8px !important;
+            padding: 8px 16px !important;
+            font-weight: 500 !important;
+            transition: all 0.3s ease !important;
+        }
+
+        .fc-button-primary:hover {
+            transform: translateY(-1px) !important;
+            box-shadow: 0 4px 8px rgba(102, 126, 234, 0.3) !important;
+        }
+
+        .fc-button-primary:disabled {
+            opacity: 0.6 !important;
+            transform: none !important;
+        }
+
+        .fc-event {
+            border-radius: 6px !important;
+            border: none !important;
+            padding: 2px 6px !important;
+            font-weight: 500 !important;
+            font-size: 0.85rem !important;
+            transition: all 0.2s ease !important;
+        }
+
+        .fc-event:hover {
+            transform: translateY(-1px) !important;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2) !important;
+        }
+
+        .fc-day-today {
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.1), rgba(118, 75, 162, 0.1)) !important;
+        }
+
+        .fc-daygrid-day:hover {
+            background: rgba(102, 126, 234, 0.05) !important;
+        }
+
+        .welcome-banner {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .welcome-title {
+            font-size: 1.3rem;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .welcome-subtitle {
+            opacity: 0.9;
+            font-size: 0.95rem;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-top: 16px;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 12px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .stat-label {
+            font-size: 0.8rem;
+            opacity: 0.8;
+        }
+
+        .upcoming-events {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .event-item {
+            padding: 12px;
+            border-left: 4px solid #667eea;
+            background: #f8fafc;
+            border-radius: 0 8px 8px 0;
+            margin-bottom: 8px;
+            transition: all 0.2s ease;
+        }
+
+        .event-item:hover {
+            background: #f1f5f9;
+            transform: translateX(4px);
+        }
+
+        .event-title {
+            font-weight: 500;
+            color: #334155;
+            margin-bottom: 4px;
+        }
+
+        .event-time {
+            font-size: 0.8rem;
+            color: #64748b;
+        }
+
+        .no-events {
+            text-align: center;
+            color: #64748b;
+            font-style: italic;
+            padding: 20px;
+        }
+
+        /* Responsive design */
+        @media (max-width: 1024px) {
+            .container {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+
+            .sidebar {
+                grid-row: 2;
+                flex-direction: row;
+                overflow-x: auto;
+            }
+
+            .sidebar-card {
+                min-width: 280px;
+                flex-shrink: 0;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .nav-container {
+                flex-direction: column;
+                gap: 16px;
+            }
+
+            .nav-links {
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+
+            .container {
+                padding: 15px;
+            }
+
+            .calendar-container {
+                padding: 20px;
+            }
+
+            .sidebar {
+                flex-direction: column;
+            }
+
+            .sidebar-card {
+                min-width: auto;
+            }
+
+            .calendar-header {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .view-controls {
+                justify-content: center;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .quick-actions {
+                grid-template-columns: 1fr;
+            }
+
+            .calendar-container {
+                padding: 15px;
+            }
+        }
+
+        /* Loading animation */
+        .loading-spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 2px solid #f3f4f6;
+            border-radius: 50%;
+            border-top-color: #667eea;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="calendar.html" class="nav-brand">📅 Smart Calendar</a>
+            <div class="nav-links">
+                <a href="calendar.html" class="nav-link active">📅 Calendar</a>
+                <a href="tags.html" class="nav-link">🏷️ Tags</a>
+                <a href="change-password.html" class="nav-link">🔒 Change Password</a>
+                <button id="logout-btn" class="nav-link" style="border: none; background: none; cursor: pointer;">🚪 Logout</button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="sidebar">
+            <div class="sidebar-card">
+                <div class="welcome-banner">
+                    <h2 class="welcome-title">Welcome back! 👋</h2>
+                    <p class="welcome-subtitle">Manage your schedule efficiently</p>
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-number" id="events-today">0</div>
+                            <div class="stat-label">Today</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-number" id="events-week">0</div>
+                            <div class="stat-label">This Week</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sidebar-card">
+                <h3 class="sidebar-title">⚡ Quick Actions</h3>
+                <div class="quick-actions">
+                    <button class="action-btn primary-action" onclick="openQuickEventModal()">
+                        ➕ Create Event
+                    </button>
+                    <button class="action-btn secondary-action" onclick="openSmartSchedulingFromSidebar()">
+                        🤖 Smart Scheduling
+                    </button>
+                    <button class="action-btn secondary-action" onclick="showTodayEvents()">
+                        📋 Today's Events
+                    </button>
+                    <a href="tags.html" class="action-btn secondary-action" style="text-decoration: none;">
+                        🏷️ Manage Tags
+                    </a>
+                </div>
+            </div>
+
+            <div class="sidebar-card">
+                <h3 class="sidebar-title">📅 Upcoming Events</h3>
+                <div class="upcoming-events" id="upcoming-events">
+                    <div class="no-events">Loading events...</div>
+                </div>
+            </div>
+
+            <!-- Shared calendars and notifications will be inserted here by sharing.js -->
+        </div>
+
+        <div class="calendar-container">
+            <div class="calendar-header">
+                <h1 class="calendar-title">Your Calendar</h1>
+                <div class="view-controls">
+                    <button class="view-btn active" data-view="dayGridMonth">Month</button>
+                    <button class="view-btn" data-view="timeGridWeek">Week</button>
+                    <button class="view-btn" data-view="timeGridDay">Day</button>
+                </div>
+            </div>
+            
+            <div id="calendar"></div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { request, getTags } from '../src/api.js';
+        import { initCalendar, openEditor, openSmartSchedulingModal } from '../src/calendar.js';
+
+        let calendar;
+
+        // Quick event modal - now uses the same comprehensive interface as calendar click
+        window.openQuickEventModal = () => {
+            const start = new Date();
+            start.setHours(start.getHours() + 1, 0, 0, 0); // Next hour
+            const end = new Date(start.getTime() + 60 * 60 * 1000); // 1 hour later
+
+            const eventData = {
+                startTime: start.toISOString().slice(0, 16),
+                endTime: end.toISOString().slice(0, 16)
+            };
+
+            getTags().then(tags => {
+                openEditor(eventData, tags, calendar, { request, getTags });
+            }).catch(err => {
+                console.error('Failed to load tags:', err);
+                openEditor(eventData, [], calendar, { request, getTags });
+            });
+        };
+
+        // Smart scheduling from sidebar
+        window.openSmartSchedulingFromSidebar = () => {
+            openSmartSchedulingModal({ checkAvailability, getSchedulingSuggestions }, calendar);
+        };
+
+        // Show today's events
+        window.showTodayEvents = () => {
+            if (calendar) {
+                calendar.changeView('timeGridDay');
+                calendar.gotoDate(new Date());
+            }
+        };
+
+        // View controls
+        document.querySelectorAll('.view-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const view = btn.dataset.view;
+                if (calendar) {
+                    calendar.changeView(view);
+                    
+                    // Update active state
+                    document.querySelectorAll('.view-btn').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                }
+            });
+        });
+
+        // Load upcoming events for sidebar
+        async function loadUpcomingEvents() {
+            try {
+                const now = new Date();
+                const nextWeek = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+                
+                const events = await request(`/events?start=${now.toISOString()}&end=${nextWeek.toISOString()}`);
+                const upcomingContainer = document.getElementById('upcoming-events');
+                
+                if (events.length === 0) {
+                    upcomingContainer.innerHTML = '<div class="no-events">No upcoming events</div>';
+                    return;
+                }
+
+                // Sort events by start time and take first 5
+                const sortedEvents = events
+                    .filter(e => new Date(e.startTime) > now)
+                    .sort((a, b) => new Date(a.startTime) - new Date(b.startTime))
+                    .slice(0, 5);
+
+                upcomingContainer.innerHTML = sortedEvents.map(event => {
+                    const startTime = new Date(event.startTime);
+                    const isToday = startTime.toDateString() === now.toDateString();
+                    const timeStr = isToday ? 
+                        startTime.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) :
+                        startTime.toLocaleDateString([], {month: 'short', day: 'numeric', hour: '2-digit', minute:'2-digit'});
+                    
+                    return `
+                        <div class="event-item" style="border-left-color: ${event.tag?.color || '#667eea'}">
+                            <div class="event-title">${event.title}</div>
+                            <div class="event-time">${timeStr}</div>
+                        </div>
+                    `;
+                }).join('');
+
+                // Update stats
+                const today = now.toDateString();
+                const eventsToday = events.filter(e => new Date(e.startTime).toDateString() === today).length;
+                const eventsThisWeek = events.filter(e => {
+                    const eventDate = new Date(e.startTime);
+                    return eventDate >= now && eventDate <= nextWeek;
+                }).length;
+
+                document.getElementById('events-today').textContent = eventsToday;
+                document.getElementById('events-week').textContent = eventsThisWeek;
+
+            } catch (error) {
+                console.error('Failed to load upcoming events:', error);
+                document.getElementById('upcoming-events').innerHTML = 
+                    '<div class="no-events">Failed to load events</div>';
+            }
+        }
+
+        // Initialize everything
+        document.addEventListener('DOMContentLoaded', async () => {
+            const calEl = document.getElementById('calendar');
+            if (calEl) {
+                const api = { request, getTags, getToken: () => localStorage.getItem('token'), getMe: () => request('/auth/me') };
+                calendar = await initCalendar(api, calEl, openEditor);
+                
+                // Store calendar globally for other functions
+                window.calendar = calendar;
+                
+                // Load sidebar data
+                loadUpcomingEvents();
+                
+                // Refresh upcoming events when calendar events change
+                if (calendar) {
+                    calendar.on('eventAdd', loadUpcomingEvents);
+                    calendar.on('eventChange', loadUpcomingEvents);
+                    calendar.on('eventRemove', loadUpcomingEvents);
+                }
+            }
+        });
+
+        // Import availability functions for smart scheduling
+        import { checkAvailability, getSchedulingSuggestions } from '../src/api.js';
+    </script>
+</body>
+</html>
